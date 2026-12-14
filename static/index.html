@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fff4cf" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#211d35" media="(prefers-color-scheme: dark)">
+    <title>Resume Portfolio Chatbot</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">PORTFOLIO ASSISTANT</p>
+          <h1>Resume Portfolio Chatbot</h1>
+          <p class="intro">
+            Ask focused questions about the candidate, the role, and how the
+            resume matches the job information.
+          </p>
+        </div>
+        <div class="hero-mascot" aria-hidden="true">
+          <svg class="mascot-art" viewBox="0 0 180 170">
+            <path
+              class="mascot-sparkle"
+              d="M22 35l5 13 13 5-13 5-5 13-5-13-13-5 13-5z"
+            />
+            <path
+              class="mascot-sparkle mascot-sparkle-small"
+              d="M156 111l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"
+            />
+            <g class="mascot-wave">
+              <path
+                d="M132 100c13-3 17-11 21-23"
+                fill="none"
+                stroke="#171717"
+                stroke-linecap="round"
+                stroke-width="10"
+              />
+              <path
+                d="M151 79c-5-2-6-8-3-11 3-4 8-3 10 1-1-6 4-9 8-6 4 2 3 7 1 11l-7 12z"
+                fill="#ff9bc2"
+                stroke="#171717"
+                stroke-linejoin="round"
+                stroke-width="4"
+              />
+            </g>
+            <path
+              d="M88 39V26m0 0c-8 0-8-12 0-12s8 12 0 12"
+              fill="none"
+              stroke="#171717"
+              stroke-linecap="round"
+              stroke-width="5"
+            />
+            <rect
+              x="34"
+              y="36"
+              width="106"
+              height="94"
+              rx="24"
+              fill="#9be8d0"
+              stroke="#171717"
+              stroke-width="5"
+            />
+            <rect
+              x="47"
+              y="49"
+              width="80"
+              height="58"
+              rx="16"
+              fill="#fffdf5"
+              stroke="#171717"
+              stroke-width="4"
+            />
+            <circle class="mascot-eye" cx="70" cy="73" r="5" fill="#171717" />
+            <circle class="mascot-eye" cx="104" cy="73" r="5" fill="#171717" />
+            <path
+              d="M73 87q14 14 28 0"
+              fill="none"
+              stroke="#171717"
+              stroke-linecap="round"
+              stroke-width="4"
+            />
+            <path
+              d="M57 132v9m60-9v9"
+              stroke="#171717"
+              stroke-linecap="round"
+              stroke-width="6"
+            />
+            <rect
+              x="58"
+              y="138"
+              width="58"
+              height="20"
+              rx="8"
+              fill="#ff9bc2"
+              stroke="#171717"
+              stroke-width="4"
+            />
+            <circle cx="87" cy="148" r="3" fill="#171717" />
+          </svg>
+          <span class="mascot-label">YOUR CV SIDEKICK</span>
+        </div>
+      </header>
+
+      <section class="panel setup-panel" aria-labelledby="setup-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">STEP 1</p>
+            <h2 id="setup-title">Load your context</h2>
+          </div>
+          <span class="status-dot" aria-hidden="true"></span>
+        </div>
+        <p class="muted">
+          The candidate resume is read from <code>candidate resume folder</code>.
+          Upload a job PDF, use one in <code>upload folder</code>, or search by
+          job title.
+        </p>
+
+        <form id="load-form">
+          <label class="field-label" for="job-pdf">Job description PDF</label>
+          <input id="job-pdf" name="job_pdf" type="file" accept="application/pdf">
+
+          <div class="divider"><span>or search general role information</span></div>
+
+          <label class="field-label" for="job-title">Job title</label>
+          <input
+            id="job-title"
+            name="job_title"
+            type="text"
+            placeholder="e.g. Senior Software Engineer"
+            autocomplete="organization-title"
+          >
+          <button id="load-button" class="button button-primary" type="submit">
+            Load resume and job information
+          </button>
+        </form>
+        <p id="status" class="status-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="context-panel" class="panel context-panel" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">STEP 2</p>
+            <h2>Context loaded</h2>
+          </div>
+          <button id="new-session" class="button button-secondary" type="button">
+            New session
+          </button>
+        </div>
+        <p id="context-summary" class="muted"></p>
+        <div id="sources" class="sources"></div>
+        <details>
+          <summary>View resume and job comparison</summary>
+          <pre id="comparison-summary"></pre>
+        </details>
+
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <form id="chat-form" class="chat-form">
+          <label class="sr-only" for="question">Ask about the resume or job</label>
+          <input
+            id="question"
+            name="question"
+            type="text"
+            placeholder="Ask about the resume, job, or candidate's fit..."
+            autocomplete="off"
+            required
+          >
+          <button id="send-button" class="button button-primary" type="submit">
+            Send
+          </button>
+        </form>
+        <p class="footnote">
+          Answers are limited to the loaded resume and job information. Missing
+          facts are reported as not stated; unrelated questions are declined.
+        </p>
+      </section>
+      <footer>
+        Start locally with
+        <code>python -m uvicorn app:app --host 127.0.0.1 --port 8000</code>.
+        Your API key stays in the server environment.
+      </footer>
+    </main>
+  </body>
+</html>
