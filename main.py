@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile
 from collections.abc import Iterator
 from io import BytesIO
 from pathlib import Path
@@ -14,6 +15,11 @@ from pypdf import PdfReader
 
 
 ROOT_DIR = Path(__file__).resolve().parent
+UPLOAD_DIR = (
+    Path("/tmp/upload_folder")
+    if os.name != "nt"
+    else Path(tempfile.gettempdir()) / "upload_folder"
+)
 MODEL = "openai/gpt-oss-120b"
 WIKIPEDIA_API_URL = "https://en.wikipedia.org/w/api.php"
 ModelT = TypeVar("ModelT", bound=BaseModel)
@@ -416,7 +422,8 @@ def main() -> None:
     if pdf_file is None:
         raise FileNotFoundError(f"No PDF file found in: {resume_dir}")
 
-    job_description_dir = ROOT_DIR / "upload folder"
+    job_description_dir = UPLOAD_DIR
+    job_description_dir.mkdir(parents=True, exist_ok=True)
     job_description_pdf = (
         next(job_description_dir.glob("*.pdf"), None)
         if job_description_dir.is_dir()

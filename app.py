@@ -22,12 +22,13 @@ from main import (
     parse_job_description,
     search_job_role_facts,
     stream_answer_question,
+    UPLOAD_DIR,
 )
 
 
 ROOT_DIR = Path(__file__).resolve().parent
 RESUME_DIR = ROOT_DIR / "candidate resume folder"
-JOB_DESCRIPTION_DIR = ROOT_DIR / "upload folder"
+JOB_DESCRIPTION_DIR = UPLOAD_DIR
 STATIC_DIR = ROOT_DIR / "static"
 
 load_dotenv(ROOT_DIR / ".env")
@@ -74,13 +75,21 @@ def remove_session_job_pdf(pdf_path: Path | None) -> None:
         return
     try:
         pdf_path.unlink(missing_ok=True)
-        pdf_path.parent.rmdir()
     except FileNotFoundError:
         return
     except OSError as error:
         raise HTTPException(
             status_code=500,
             detail=f"Could not remove the session job PDF: {error}",
+        ) from error
+    try:
+        pdf_path.parent.rmdir()
+    except FileNotFoundError:
+        return
+    except OSError as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not remove the session upload directory: {error}",
         ) from error
 
 
@@ -113,6 +122,7 @@ def load_context(
             detail=f"No candidate resume PDF found in: {RESUME_DIR}",
         )
 
+    JOB_DESCRIPTION_DIR.mkdir(parents=True, exist_ok=True)
     local_job_pdfs = (
         sorted(JOB_DESCRIPTION_DIR.glob("*.pdf"))
         if JOB_DESCRIPTION_DIR.is_dir()
@@ -120,6 +130,7 @@ def load_context(
     )
     session_id = uuid4().hex
     uploaded_job_pdf_path: Path | None = None
+    load_succeeded = False
     try:
         if job_pdf is not None and job_pdf.filename:
             job_filename = Path(job_pdf.filename).name
@@ -167,43 +178,40 @@ def load_context(
             job_source_type,
             job_sources,
         )
+        sessions[session_id] = ChatContext(
+            resume=resume,
+            job_description=job_description,
+            comparison=comparison,
+            job_source_type=job_source_type,
+            job_sources=job_sources,
+            job_pdf_path=None,
+        )
+        response = LoadContextResponse(
+            session_id=session_id,
+            candidate_name=resume.name,
+            job_title=job_description.job_title,
+            job_source_type=job_source_type,
+            job_sources=job_sources,
+            job_pdf_path=None,
+            comparison=comparison,
+        )
+        load_succeeded = True
+        return response
     except HTTPException:
-        remove_session_job_pdf(uploaded_job_pdf_path)
         raise
     except APIError as error:
-        remove_session_job_pdf(uploaded_job_pdf_path)
         raise HTTPException(
             status_code=502,
             detail=f"Groq request failed: {error}",
         ) from error
     except RuntimeError as error:
-        remove_session_job_pdf(uploaded_job_pdf_path)
         raise HTTPException(status_code=502, detail=str(error)) from error
     except (OSError, PdfReadError, ValueError) as error:
-        remove_session_job_pdf(uploaded_job_pdf_path)
         raise HTTPException(status_code=422, detail=str(error)) from error
-
-    sessions[session_id] = ChatContext(
-        resume=resume,
-        job_description=job_description,
-        comparison=comparison,
-        job_source_type=job_source_type,
-        job_sources=job_sources,
-        job_pdf_path=uploaded_job_pdf_path,
-    )
-    return LoadContextResponse(
-        session_id=session_id,
-        candidate_name=resume.name,
-        job_title=job_description.job_title,
-        job_source_type=job_source_type,
-        job_sources=job_sources,
-        job_pdf_path=(
-            uploaded_job_pdf_path.relative_to(ROOT_DIR).as_posix()
-            if uploaded_job_pdf_path is not None
-            else None
-        ),
-        comparison=comparison,
-    )
+    finally:
+        if not load_succeeded:
+            sessions.pop(session_id, None)
+        remove_session_job_pdf(uploaded_job_pdf_path)
 
 
 @app.post("/api/chat")

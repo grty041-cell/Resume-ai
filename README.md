@@ -13,8 +13,8 @@ chat interface.
   those documents. It is designed to avoid inventing candidate details and
   declines unrelated questions.
 - Streams chat answers to the browser.
-- Saves an uploaded job PDF under its session folder in `upload folder`. Use
-  **New session** to remove that session's uploaded PDF.
+- Processes uploaded job PDFs from a unique temporary session folder and
+  removes them when loading finishes.
 
 ## Requirements
 
@@ -52,6 +52,8 @@ python -m uvicorn app:app --host 127.0.0.1 --port 8000
 
 Open <http://127.0.0.1:8000/> in your browser. The health endpoint is
 <http://127.0.0.1:8000/api/health>.
+Uploaded job PDFs use the operating system's temporary directory
+(`%TEMP%\upload_folder` on Windows and `/tmp/upload_folder` on Vercel/Linux).
 
 ## API endpoints
 
@@ -61,7 +63,7 @@ Open <http://127.0.0.1:8000/> in your browser. The health endpoint is
 | `POST` | `/api/load` | Load the resume and a job PDF or job title |
 | `POST` | `/api/chat` | Stream an answer as newline-delimited JSON |
 | `POST` | `/api/chat/clear` | Clear chat history for a session |
-| `DELETE` | `/api/session/{session_id}` | End a session and remove its uploaded job PDF |
+| `DELETE` | `/api/session/{session_id}` | End a session and clear its in-memory context |
 
 Interactive API documentation is available at `/docs` while the server is
 running.
@@ -87,3 +89,33 @@ If a real key is ever committed or shared, revoke it with the provider and
 create a replacement immediately. Removing a file from the latest version does
 not remove it from earlier Git commits; coordinate a history cleanup if the
 repository was pushed.
+
+## Deploy to Vercel
+
+Vercel detects the FastAPI application from `app.py` and `requirements.txt`.
+The root [`vercel.json`](./vercel.json) includes the candidate resume PDF and
+static assets in the function bundle. Set `GROQ_API_KEY` in the Vercel project's
+Environment Variables for each environment you deploy (Production, Preview,
+and/or Development), then redeploy. Do not upload `.env` or put the key in
+source code.
+
+Uploaded job PDFs are written to `/tmp/upload_folder/<session-id>/` on Vercel
+while they are parsed, then removed on success or error. This directory is
+writable scratch space, not durable storage. The bundled candidate resume is
+read-only and changes only with a deployment; use durable external storage if
+resumes or uploaded PDFs must persist or be shared between instances.
+
+Vercel also runs this app as a serverless function. The `sessions` dictionary
+is process-local memory, so `/api/chat` and `/api/session/{session_id}` are not
+reliable across cold starts or multiple instances. A shared database, Redis,
+or another durable session store is required before relying on multi-request
+chat sessions in production; this repository does not configure one.
+
+Vercel's default function request-body limit is 4.5 MB, including multipart
+overhead, so larger PDF uploads may be rejected before reaching FastAPI. Vercel
+documents a 20 MiB beta limit with additional plan and project requirements;
+larger uploads should use direct-to-Blob uploads. See the [FastAPI on Vercel
+guide](https://vercel.com/docs/frameworks/backend/fastapi), [Python
+runtime](https://vercel.com/docs/functions/runtimes/python), and [function
+limits](https://vercel.com/docs/functions/limitations) for current platform
+details.
