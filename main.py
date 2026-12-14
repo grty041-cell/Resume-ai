@@ -408,12 +408,9 @@ def stream_answer_question(
 
 def main() -> None:
     load_dotenv(ROOT_DIR / ".env")
-    api_key = os.getenv("GROQ_API_KEY") or os.getenv("GROK_API_KEY")
+    api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
-        raise ValueError(
-            "Set GROQ_API_KEY in the project .env file or environment. "
-            "This application uses the Groq API; an xAI Grok key will not work."
-        )
+        raise ValueError("GROQ_API_KEY environment variable is missing")
 
     resume_dir = ROOT_DIR / "candidate resume folder"
     if not resume_dir.is_dir():

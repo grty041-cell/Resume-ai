@@ -1,7 +1,10 @@
 import json
+import os
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
+import main
 from main import (
     OUT_OF_SCOPE_RESPONSE,
     JobDescription,
@@ -117,6 +120,16 @@ class AnswerQuestionTests(unittest.TestCase):
         self.assertGreater(len(answer_chunks), 1)
         self.assertEqual("".join(answer_chunks), expected_answer)
         self.assertIs(completions.calls[1]["stream"], True)
+
+    def test_main_requires_groq_environment_variable(self) -> None:
+        with (
+            patch.dict(os.environ, {"GROK_API_KEY": "legacy-test-key"}, clear=True),
+            patch.object(main, "load_dotenv"),
+            self.assertRaisesRegex(
+                ValueError, "GROQ_API_KEY environment variable is missing"
+            ),
+        ):
+            main.main()
 
     def test_rejects_out_of_scope_question_without_generating_an_answer(self) -> None:
         completions = FakeCompletions([json.dumps({"is_in_scope": False})])

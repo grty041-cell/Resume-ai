@@ -108,7 +108,7 @@ def load_context(
     job_pdf: UploadFile | None = File(default=None),
     job_title: str = Form(default=""),
 ) -> LoadContextResponse:
-    api_key = os.getenv("GROQ_API_KEY") or os.getenv("GROK_API_KEY")
+    api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
         raise HTTPException(
             status_code=500,
@@ -225,7 +225,7 @@ def chat(request: ChatRequest) -> StreamingResponse:
     if not request.question.strip():
         raise HTTPException(status_code=400, detail="Enter a question.")
 
-    api_key = os.getenv("GROQ_API_KEY") or os.getenv("GROK_API_KEY")
+    api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
         raise HTTPException(
             status_code=500,

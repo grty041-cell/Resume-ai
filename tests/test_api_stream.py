@@ -10,6 +10,16 @@ from main import JobDescription, JobMatch, Resume
 
 
 class ChatStreamingApiTests(unittest.TestCase):
+    def test_load_endpoint_does_not_accept_legacy_grok_key(self) -> None:
+        with patch.dict(os.environ, {"GROK_API_KEY": "legacy-test-key"}, clear=True):
+            response = TestClient(api.app).post("/api/load")
+
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(
+            response.json()["detail"],
+            "Set GROQ_API_KEY in the project .env file or environment.",
+        )
+
     def test_chat_endpoint_returns_ndjson_tokens_and_saves_completed_answer(self) -> None:
         session_id = "streaming-test-session"
         context = api.ChatContext(

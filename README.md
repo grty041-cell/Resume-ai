@@ -41,8 +41,7 @@ GROQ_API_KEY=your_real_key_here
 
 Keep the real key in `.env` or in a server-side environment variable. Do not
 put it in frontend files, paste it into chat, or commit `.env`. The application
-also accepts the legacy `GROK_API_KEY` variable, but `GROQ_API_KEY` is
-recommended.
+reads the key only from `GROQ_API_KEY`.
 
 Place the candidate's PDF in `candidate resume folder`. Then start the server:
 
